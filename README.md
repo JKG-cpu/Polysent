@@ -1,2 +1,2 @@
 # Polysent
- A terminal multiplexer (think tmux)
+A terminal multiplexer (think tmux)
