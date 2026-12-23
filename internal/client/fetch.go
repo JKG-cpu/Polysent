@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/JKG-cpu/Polysent/internal/data"
 )
 
 type Response struct {
@@ -47,7 +49,7 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 
 	request.Header.Set("Accept", "application/vnd.github+json")
 	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	request.Header.Set("User-Agent", APPNAME)
+	request.Header.Set("User-Agent", data.APPNAME)
 	request.Header.Set("Authorization", fmt.Sprintf("Bearer %s", endPointSettings.token))
 
 	client := &http.Client{}

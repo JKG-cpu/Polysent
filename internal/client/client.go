@@ -2,8 +2,6 @@ package client
 
 import "fmt"
 
-const APPNAME string = "Polysent"
-
 type ModelType int
 
 const (
