@@ -1,5 +1,5 @@
 package models
 
 type Tag struct {
-	Name string
+	Name string `json:"name"`
 }

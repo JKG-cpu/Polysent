@@ -3,12 +3,12 @@ package models
 import "time"
 
 type PRs struct {
-	HtmlURL string
+	HtmlURL string `json:"html_url"`
 
-	Title  string
-	User   Profile
-	Number int
-	State  string
+	Title  string  `json:"title"`
+	User   Profile `json:"user"`
+	Number int     `json:"number"`
+	State  string  `json:"state"`
 
-	UpdatedAt time.Time
+	UpdatedAt time.Time `json:"updated_at"`
 }

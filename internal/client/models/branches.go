@@ -1,8 +1,8 @@
 package models
 
 type Branch struct {
-	Name      string
-	Sha       string
-	Commit    Commit
-	Protected bool
+	Name      string `json:"name"`
+	Sha       string `json:"sha"`
+	Commit    Commit `json:"commit"`
+	Protected bool   `json:"protected"`
 }

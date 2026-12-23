@@ -3,19 +3,19 @@ package models
 import "time"
 
 type Release struct {
-	URL     string
-	HtmlURL string
+	URL     string `json:"url"`
+	HtmlURL string `json:"html_url"`
 
-	Author Profile
+	Author Profile `json:"author"`
 
-	TagName string
-	Name    string
-	Body    string
+	TagName string `json:"tag_name"`
+	Name    string `json:"name"`
+	Body    string `json:"body"`
 
-	Draft      bool
-	PreRelease bool
+	Draft      bool `json:"draft"`
+	PreRelease bool `json:"prerelease"`
 
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	PublishedAt time.Time
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	PublishedAt time.Time `json:"published_at"`
 }

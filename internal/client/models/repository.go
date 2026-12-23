@@ -3,31 +3,32 @@ package models
 import "time"
 
 type RepositoryInformation struct {
-	Owner    RepositoryOwner
-	FullName string
-	Name     string
-	HtmlURL  string
+	Owner    RepositoryOwner `json:"owner"`
+	FullName string          `json:"full_name"`
+	Name     string          `json:"name"`
+	HtmlURL  string          `json:"html_url"`
 
-	Description   string
-	Language      string
-	DefaultBranch string
-	Visibility    Visibility
+	Description   string     `json:"description"`
+	Language      string     `json:"language"`
+	DefaultBranch string     `json:"default_branch"`
+	Visibility    Visibility `json:"visibility"`
 
-	Permissions RepositoryPermissions
-	ReadMe      RepositoryReadMe
+	Permissions RepositoryPermissions `json:"permissions"`
+	License     RepositoryLicense     `json:"license"`
+	ReadMe      RepositoryReadMe      `json:"read_me"`
 
-	Size int
+	Size int `json:"size"`
 
-	StarGazersCount int
-	Forks           int
-	Watchers        int
-	Homepage        string
+	StarGazersCount int    `json:"stargazers_count"`
+	Forks           int    `json:"forks"`
+	Watchers        int    `json:"watchers"`
+	Homepage        string `json:"homepage"`
 
-	Archived bool
+	Archived bool `json:"archived"`
 
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	PushedAt  time.Time
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	PushedAt  time.Time `json:"pushed_at"`
 }
 
 type Visibility int
@@ -39,27 +40,27 @@ const (
 )
 
 type RepositoryOwner struct {
-	Login      string
-	Id         int
-	ProfileURL string
-	Type       string
+	Login      string `json:"login"`
+	Id         int    `json:"id"`
+	ProfileURL string `json:"html_url"`
+	Type       string `json:"type"`
 }
 
 type RepositoryReadMe struct {
-	Name    string
-	Content string
+	Name    string `json:"name"`
+	Content string `json:"content"`
 }
 
 type RepositoryContent struct {
-	Name    string
-	Path    string
-	Size    int
-	Type    string
-	content []RepositoryContent
+	Name    string              `json:"name"`
+	Path    string              `json:"path"`
+	Size    int                 `json:"size"`
+	Type    string              `json:"type"`
+	Content []RepositoryContent `json:"content"`
 }
 
 type RepositoryLicense struct {
-	Key  string
-	Name string
-	URL  string
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	URL  string `json:"url"`
 }
