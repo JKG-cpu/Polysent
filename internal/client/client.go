@@ -1,6 +1,13 @@
 package client
 
-import "fmt"
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/JKG-cpu/Polysent/internal/data"
+)
 
 type ModelType int
 
@@ -16,28 +23,27 @@ const (
 )
 
 func RunTest() {
-	GetResponse(initialize("JKG-cpu", "Polysent"), BRANCH)
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
+	tokenStore, err := data.NewTokenStore()
 
-	GetResponse(initialize("JKG-cpu", "Polysent"), COMMIT)
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
+	if err != nil {
+		fmt.Printf("Error when getting token store: %v\n", err)
+		return
+	}
 
-	GetResponse(initialize("JKG-cpu", "Polysent"), RELEASES)
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
+	token, err := tokenStore.Get()
+	if errors.Is(err, data.ErrNoToken) {
+		fmt.Printf("Enter your github token: ")
+		scanner := bufio.NewScanner(os.Stdin)
+		if scanner.Scan() {
+			token = scanner.Text()
+		}
+	}
 
-	GetResponse(initialize("JKG-cpu", "Polysent"), TAGS)
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
+	err = tokenStore.Set(token)
+	if err != nil {
+		fmt.Printf("Error setting token: %v\n", err)
+	}
 
-	GetResponse(initialize("JKG-cpu", "Polysent"), USER)
-	fmt.Println()
-	fmt.Println()
-	fmt.Println()
+	myToken, _ := tokenStore.Get()
+	fmt.Printf("Your github token: %v\n", myToken)
 }

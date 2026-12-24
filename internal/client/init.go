@@ -1,19 +1,30 @@
 package client
 
+import (
+	"fmt"
+
+	"github.com/JKG-cpu/Polysent/internal/data"
+)
+
 type EndPointSettings struct {
 	owner      string
 	repository string
 	token      string
 }
 
-func getToken() string {
-	return "" // Todo: CHANGE LATER TO LOAD FROM CONFIG
+func getToken(t *data.TokenStore) string {
+	token, err := t.Get()
+	if err != nil {
+		fmt.Printf("Error getting token: %v\n", err)
+		return ""
+	}
+	return token
 }
 
-func initialize(RepositoryOwner string, RepositoryName string) EndPointSettings {
+func initialize(RepositoryOwner string, RepositoryName string, t *data.TokenStore) EndPointSettings {
 	return EndPointSettings{
 		owner:      RepositoryOwner,
 		repository: RepositoryName,
-		token:      getToken(),
+		token:      getToken(t),
 	}
 }

@@ -9,6 +9,20 @@ type Settings struct {
 	// All settings go here
 }
 
+func (s *Settings) Save() error {
+	path, err := settingsFilePath()
+	if err != nil {
+		return err
+	}
+
+	data, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	return atomicWrite(path, data, 0644)
+}
+
 func defaultSettings() *Settings {
 	return &Settings{}
 }
@@ -34,18 +48,4 @@ func LoadSettings() (*Settings, error) {
 	}
 
 	return settings, nil
-}
-
-func (s *Settings) Save() error {
-	path, err := settingsFilePath()
-	if err != nil {
-		return err
-	}
-
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	return atomicWrite(path, data, 0644)
 }
