@@ -7,9 +7,10 @@ import (
 )
 
 type EndPointSettings struct {
-	owner      string
-	repository string
-	token      string
+	owner        string
+	repository   string
+	token        string
+	personalUser string
 }
 
 func getToken(t *data.TokenStore) string {

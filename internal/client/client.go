@@ -48,10 +48,11 @@ func RunTest() {
 
 	GetResponse(
 		EndPointSettings{
-			owner:      "JKG-cpu",  // Autofill later
-			repository: "Polysent", // Autofill later
-			token:      myToken,
+			owner:        "JKG-cpu",   // Autofill later
+			repository:   "OctoTrack", // Autofill later
+			token:        myToken,
+			personalUser: "JKG-cpu",
 		},
-		BRANCH,
+		USER,
 	)
 }

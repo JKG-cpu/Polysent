@@ -31,12 +31,12 @@ type RepositoryInformation struct {
 	PushedAt  time.Time `json:"pushed_at"`
 }
 
-type Visibility int
+type Visibility string
 
 const (
-	PRIVATE Visibility = iota
-	PUBLIC
-	INTERNAL
+	PRIVATE  Visibility = "private"
+	PUBLIC   Visibility = "public"
+	INTERNAL Visibility = "internal"
 )
 
 type RepositoryOwner struct {

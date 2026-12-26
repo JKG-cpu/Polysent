@@ -1,7 +1,6 @@
 package client
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -49,8 +48,7 @@ type QueryParams struct {
 func GetResponse(endPointSettings EndPointSettings, requestType ModelType) {
 	requestResponse := getRequest(endPointSettings, requestType)
 
-	fmt.Printf("Response status for current request: %v / %v\n", requestResponse.Status, requestResponse.StatusCode)
-	fmt.Printf("Response value for the current request: %v\n", string(requestResponse.Data))
+	fmt.Printf("Response status for current request: %v / %v\n\n", requestResponse.Status, requestResponse.StatusCode)
 
 	switch requestType {
 	case BRANCH:
@@ -60,15 +58,104 @@ func GetResponse(endPointSettings EndPointSettings, requestType ModelType) {
 			os.Exit(1)
 		}
 
-		for i, b := range branch {
-			var prettyJSON bytes.Buffer
-			raw, _ := json.Marshal(branch[i])
-			_ = json.Indent(&prettyJSON, raw, "", "   ")
+		for _, b := range branch {
+			//var prettyJSON bytes.Buffer
+			//raw, _ := json.Marshal(branch[i])
+			//_ = json.Indent(&prettyJSON, raw, "", "   ")
 
 			fmt.Println()
-			fmt.Printf("Raw Branch Data: %v\n", prettyJSON.String())
+			//fmt.Printf("Raw Branch Data: %v\n", prettyJSON.String())
 			fmt.Printf("Branch name: %v\nBranch commit: %v\nBranch SHA: %v\nProtected Branch?: %v\n", b.Name, b.Commit, b.Sha, b.Protected)
 		}
+
+	case COMMIT:
+		var commits []models.Commit
+		if err := json.Unmarshal(requestResponse.Data, &commits); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		for _, commit := range commits {
+			//var prettyJSON bytes.Buffer
+			//raw, _ := json.Marshal(commits[i])
+			//_ = json.Indent(&prettyJSON, raw, "", "   ")
+			//
+			//fmt.Println()
+			//fmt.Printf("Raw Branch Data: %v\n", prettyJSON.String())
+
+			commitDetails := commit.Commit
+			commitAuthor := commitDetails.Committer
+
+			fmt.Printf("Commit Message: %v\nCommitter: %v\n", commitDetails.Message, commitAuthor.Name)
+		}
+
+	case ISSUES:
+		var issues []models.Issues
+		if err := json.Unmarshal(requestResponse.Data, &issues); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		// Filter out issues
+		var onlyIssues []models.Issues
+		for _, issue := range issues {
+			if issue.PullRequest == nil {
+				onlyIssues = append(onlyIssues, issue)
+			}
+		}
+
+		for _, issue := range onlyIssues {
+			fmt.Printf("Issue: %v\n", issue.Title)
+		}
+
+	case PRS:
+		var pullRequests []models.PRs
+		if err := json.Unmarshal(requestResponse.Data, &pullRequests); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		fmt.Println(len(pullRequests))
+
+	case RELEASES:
+		var releases []models.Release
+		if err := json.Unmarshal(requestResponse.Data, &releases); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		for _, release := range releases {
+			fmt.Printf("Release Name: %v\n", release.Name)
+		}
+
+	case REPOSITORY:
+		var repository models.RepositoryInformation
+		if err := json.Unmarshal(requestResponse.Data, &repository); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		fmt.Printf("Repo name: %v\nRepo full name: %v\nRepo owner: %v\n", repository.Name, repository.FullName, repository.Owner.Login)
+
+	case TAGS:
+		var tags []models.Tag
+		if err := json.Unmarshal(requestResponse.Data, &tags); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		for _, tag := range tags {
+			fmt.Printf("Tag name: %v\n", tag.Name)
+		}
+
+	case USER:
+		var user models.PermissionResponse
+		if err := json.Unmarshal(requestResponse.Data, &user); err != nil {
+			fmt.Printf("Error decoding json: %v\n", err)
+			os.Exit(1)
+		}
+
+		fmt.Println(user.User.Name)
 
 	default:
 
@@ -177,7 +264,7 @@ func formatURL(endPointSettings EndPointSettings, requestType ModelType) (string
 	var builder strings.Builder
 	var params QueryParams
 
-	params.PerPage = 1
+	params.PerPage = 100
 
 	builder.WriteString(fmt.Sprintf("https://api.github.com/repos/%s/%s", endPointSettings.owner, endPointSettings.repository))
 
@@ -188,12 +275,10 @@ func formatURL(endPointSettings EndPointSettings, requestType ModelType) (string
 		builder.WriteString("/commits")
 	case ISSUES:
 		builder.WriteString("/issues")
-		params.PerPage = 100
 		params.State = "all" // TODO: Allow the user to specify state
 		params.Multipage = true
 	case PRS:
 		builder.WriteString("/pulls")
-		params.PerPage = 100
 		params.State = "all" // TODO: Allow the user to specify state
 		params.Multipage = true
 	case RELEASES:
@@ -201,7 +286,11 @@ func formatURL(endPointSettings EndPointSettings, requestType ModelType) (string
 	case TAGS:
 		builder.WriteString("/tags")
 	case USER:
-		builder.WriteString(fmt.Sprintf("/collaborators/%s/permissions", "USERNAME")) // Todo: Get username
+		// endPointSettings.personalUser != ""
+		builder.WriteString(fmt.Sprintf("/collaborators/%s/permission", endPointSettings.personalUser))
+	case REPOSITORY:
+		// No need to add to builder, repo info just at repos/NAME/REPO
+
 	default:
 		fmt.Printf("No current default case set for URL formatting\n")
 	}
