@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/JKG-cpu/Polysent/internal/client/models"
 	"github.com/JKG-cpu/Polysent/internal/data"
 )
 
@@ -45,121 +44,29 @@ type QueryParams struct {
 	Page      int
 }
 
-func GetResponse(endPointSettings EndPointSettings, requestType ModelType) {
+// GetResponse is used for any GET method that does return an array (i.e. multiple objects are returned)
+func GetResponse[T any](endPointSettings EndPointSettings, requestType ModelType) ([]T, error) {
 	requestResponse := getRequest(endPointSettings, requestType)
 
-	fmt.Printf("Response status for current request: %v / %v\n\n", requestResponse.Status, requestResponse.StatusCode)
-
-	switch requestType {
-	case BRANCH:
-		var branch []models.Branch
-		if err := json.Unmarshal(requestResponse.Data, &branch); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		for _, b := range branch {
-			//var prettyJSON bytes.Buffer
-			//raw, _ := json.Marshal(branch[i])
-			//_ = json.Indent(&prettyJSON, raw, "", "   ")
-
-			fmt.Println()
-			//fmt.Printf("Raw Branch Data: %v\n", prettyJSON.String())
-			fmt.Printf("Branch name: %v\nBranch commit: %v\nBranch SHA: %v\nProtected Branch?: %v\n", b.Name, b.Commit, b.Sha, b.Protected)
-		}
-
-	case COMMIT:
-		var commits []models.Commit
-		if err := json.Unmarshal(requestResponse.Data, &commits); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		for _, commit := range commits {
-			//var prettyJSON bytes.Buffer
-			//raw, _ := json.Marshal(commits[i])
-			//_ = json.Indent(&prettyJSON, raw, "", "   ")
-			//
-			//fmt.Println()
-			//fmt.Printf("Raw Branch Data: %v\n", prettyJSON.String())
-
-			commitDetails := commit.Commit
-			commitAuthor := commitDetails.Committer
-
-			fmt.Printf("Commit Message: %v\nCommitter: %v\n", commitDetails.Message, commitAuthor.Name)
-		}
-
-	case ISSUES:
-		var issues []models.Issues
-		if err := json.Unmarshal(requestResponse.Data, &issues); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		// Filter out issues
-		var onlyIssues []models.Issues
-		for _, issue := range issues {
-			if issue.PullRequest == nil {
-				onlyIssues = append(onlyIssues, issue)
-			}
-		}
-
-		for _, issue := range onlyIssues {
-			fmt.Printf("Issue: %v\n", issue.Title)
-		}
-
-	case PRS:
-		var pullRequests []models.PRs
-		if err := json.Unmarshal(requestResponse.Data, &pullRequests); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		fmt.Println(len(pullRequests))
-
-	case RELEASES:
-		var releases []models.Release
-		if err := json.Unmarshal(requestResponse.Data, &releases); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		for _, release := range releases {
-			fmt.Printf("Release Name: %v\n", release.Name)
-		}
-
-	case REPOSITORY:
-		var repository models.RepositoryInformation
-		if err := json.Unmarshal(requestResponse.Data, &repository); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		fmt.Printf("Repo name: %v\nRepo full name: %v\nRepo owner: %v\n", repository.Name, repository.FullName, repository.Owner.Login)
-
-	case TAGS:
-		var tags []models.Tag
-		if err := json.Unmarshal(requestResponse.Data, &tags); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		for _, tag := range tags {
-			fmt.Printf("Tag name: %v\n", tag.Name)
-		}
-
-	case USER:
-		var user models.PermissionResponse
-		if err := json.Unmarshal(requestResponse.Data, &user); err != nil {
-			fmt.Printf("Error decoding json: %v\n", err)
-			os.Exit(1)
-		}
-
-		fmt.Println(user.User.Name)
-
-	default:
-
+	var result []T
+	if err := json.Unmarshal(requestResponse.Data, &result); err != nil {
+		return nil, err
 	}
+
+	return result, nil
+}
+
+// GetSingleResponse is used for any GET method that does NOT return an array (i.e. a single object is returned)
+func GetSingleResponse[T any](endPointSettings EndPointSettings, requestType ModelType) (T, error) {
+	var zero T
+	requestResponse := getRequest(endPointSettings, requestType)
+
+	var result T
+	if err := json.Unmarshal(requestResponse.Data, &result); err != nil {
+		return zero, err
+	}
+
+	return result, nil
 }
 
 // getRequest
@@ -220,7 +127,7 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 			for i, pageErr := range pageErrors {
 				if pageErr != nil {
 					fmt.Printf("Error on page %v: %v\n", i+2, pageErr)
-					os.Exit(1) // Maybe softer fail, displaying what pages couldn't be fetched
+					os.Exit(1) // TODO: Maybe softer fail, displaying what pages couldn't be fetched
 				}
 			}
 
@@ -287,7 +194,7 @@ func formatURL(endPointSettings EndPointSettings, requestType ModelType) (string
 		builder.WriteString("/tags")
 	case USER:
 		// endPointSettings.personalUser != ""
-		builder.WriteString(fmt.Sprintf("/collaborators/%s/permission", endPointSettings.personalUser))
+		builder.WriteString(fmt.Sprintf("/collaborators/%s/permission", endPointSettings.user))
 	case REPOSITORY:
 		// No need to add to builder, repo info just at repos/NAME/REPO
 

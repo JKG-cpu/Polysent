@@ -7,10 +7,10 @@ import (
 )
 
 type EndPointSettings struct {
-	owner        string
-	repository   string
-	token        string
-	personalUser string
+	owner      string
+	repository string
+	token      string
+	user       string
 }
 
 func getToken(t *data.TokenStore) string {
@@ -22,10 +22,11 @@ func getToken(t *data.TokenStore) string {
 	return token
 }
 
-func initialize(RepositoryOwner string, RepositoryName string, t *data.TokenStore) EndPointSettings {
+func initialize(RepositoryOwner string, RepositoryName string, t *data.TokenStore, personalProfile string) EndPointSettings {
 	return EndPointSettings{
 		owner:      RepositoryOwner,
 		repository: RepositoryName,
 		token:      getToken(t),
+		user:       personalProfile,
 	}
 }
