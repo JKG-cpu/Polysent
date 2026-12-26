@@ -45,5 +45,13 @@ func RunTest() {
 	}
 
 	myToken, _ := tokenStore.Get()
-	fmt.Printf("Your github token: %v\n", myToken)
+
+	GetResponse(
+		EndPointSettings{
+			owner:      "JKG-cpu",  // Autofill later
+			repository: "Polysent", // Autofill later
+			token:      myToken,
+		},
+		BRANCH,
+	)
 }
