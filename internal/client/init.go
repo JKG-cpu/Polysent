@@ -16,13 +16,13 @@ type EndPointSettings struct {
 func getToken(t *data.TokenStore) string {
 	token, err := t.Get()
 	if err != nil {
-		fmt.Printf("Error getting token: %v\n", err)
+		fmt.Printf("APIError getting token: %v\n", err)
 		return ""
 	}
 	return token
 }
 
-func initialize(RepositoryOwner string, RepositoryName string, t *data.TokenStore, personalProfile string) EndPointSettings {
+func Initialize(RepositoryOwner string, RepositoryName string, t *data.TokenStore, personalProfile string) EndPointSettings {
 	return EndPointSettings{
 		owner:      RepositoryOwner,
 		repository: RepositoryName,

@@ -20,7 +20,6 @@ type Response struct {
 	Headers    http.Header
 	RateLimit  RateLimit
 	Data       []byte
-	Error      *APIError
 }
 
 // RateLimit holds the data for checking the rate limit left
@@ -45,21 +44,34 @@ type QueryParams struct {
 }
 
 // GetResponse is used for any GET method that does return an array (i.e. multiple objects are returned)
+// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
 func GetResponse[T any](endPointSettings EndPointSettings, requestType ModelType) ([]T, error) {
-	requestResponse := getRequest(endPointSettings, requestType)
+	requestResponse, err := getRequest(endPointSettings, requestType)
+
+	if err != nil {
+		return nil, err
+	}
 
 	var result []T
 	if err := json.Unmarshal(requestResponse.Data, &result); err != nil {
-		return nil, err
+		return nil, &JSONDecodeError{
+			Err:  err,
+			Data: requestResponse.Data,
+		}
 	}
 
 	return result, nil
 }
 
 // GetSingleResponse is used for any GET method that does NOT return an array (i.e. a single object is returned)
+// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
 func GetSingleResponse[T any](endPointSettings EndPointSettings, requestType ModelType) (T, error) {
 	var zero T
-	requestResponse := getRequest(endPointSettings, requestType)
+	requestResponse, err := getRequest(endPointSettings, requestType)
+
+	if err != nil {
+		return zero, err
+	}
 
 	var result T
 	if err := json.Unmarshal(requestResponse.Data, &result); err != nil {
@@ -70,8 +82,9 @@ func GetSingleResponse[T any](endPointSettings EndPointSettings, requestType Mod
 }
 
 // getRequest
-// Meant to be run with a goroutine, returns a struct with output depending on the requestType
-func getRequest(endPointSettings EndPointSettings, requestType ModelType) Response {
+// is meant to be run with a goroutine, returns a struct with output depending on the requestType
+// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
+func getRequest(endPointSettings EndPointSettings, requestType ModelType) (Response, error) {
 	currentURL, params := formatURL(endPointSettings, requestType)
 
 	bodyBytes, responseHeader, responseStatus, responseStatusCode, apiError := newRequest(currentURL, params, endPointSettings.token)
@@ -81,7 +94,9 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 			Status:     responseStatus,
 			StatusCode: responseStatusCode,
 			Headers:    responseHeader,
-			Error:      apiError,
+		}, &HTTPStatusError{
+			StatusCode: responseStatusCode,
+			APIError:   apiError,
 		}
 	}
 
@@ -95,15 +110,27 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 			parsedURL, err := url.Parse(lastURL)
 
 			if err != nil {
-				fmt.Printf("Error parsing URL %v: %v\n", lastURL, err)
-				os.Exit(1)
+				return Response{
+					Status:     responseStatus,
+					StatusCode: responseStatusCode,
+					Headers:    responseHeader,
+				}, &URLParseError{
+					Err: err,
+					URL: lastURL,
+				}
 			}
 
 			lastPageString := parsedURL.Query().Get("page")
 			lastPage, err := strconv.Atoi(lastPageString)
 			if err != nil {
-				fmt.Printf("Error parsing page number %v: %v\n", lastPageString, err)
-				os.Exit(1)
+				return Response{
+					Status:     responseStatus,
+					StatusCode: responseStatusCode,
+					Headers:    responseHeader,
+				}, &STRCONVError{
+					Err:    err,
+					Number: lastPageString,
+				}
 			}
 
 			pageBodies := make([][]byte, lastPage-1)
@@ -124,10 +151,22 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 
 			waitGroup.Wait()
 
-			for i, pageErr := range pageErrors {
+			var nonNilErrors []*APIError
+			for _, pageErr := range pageErrors {
 				if pageErr != nil {
-					fmt.Printf("Error on page %v: %v\n", i+2, pageErr)
-					os.Exit(1) // TODO: Maybe softer fail, displaying what pages couldn't be fetched
+					nonNilErrors = append(nonNilErrors, pageErr)
+				}
+			}
+
+			if len(nonNilErrors) != 0 {
+				return Response{
+					Status:     responseStatus,
+					StatusCode: responseStatusCode,
+					Headers:    responseHeader,
+				}, &HTTPMultiStatusError{
+					StatusCode:  responseStatusCode,
+					APIErrors:   nonNilErrors,
+					RequestType: requestType,
 				}
 			}
 
@@ -135,24 +174,42 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 
 			err = json.Unmarshal(bodyBytes, &mergedArray)
 			if err != nil {
-				fmt.Printf("Error unmarshaling json: %v", err)
-				os.Exit(1)
+				return Response{
+					Status:     responseStatus,
+					StatusCode: responseStatusCode,
+					Headers:    responseHeader,
+				}, &JSONDecodeError{
+					Err:  err,
+					Data: bodyBytes,
+				}
 			}
 
 			for _, pageBody := range pageBodies {
 				var pageItems []json.RawMessage
 				err := json.Unmarshal(pageBody, &pageItems)
 				if err != nil {
-					fmt.Printf("Error unmarshaling json: %v", err)
-					os.Exit(1)
+					return Response{
+						Status:     responseStatus,
+						StatusCode: responseStatusCode,
+						Headers:    responseHeader,
+					}, &JSONDecodeError{
+						Err:  err,
+						Data: pageBody,
+					}
 				}
 				mergedArray = append(mergedArray, pageItems...)
 			}
 
 			finalBytes, err := json.Marshal(mergedArray)
 			if err != nil {
-				fmt.Printf("Error marshaling merged array results: %v\n", err)
-				os.Exit(1)
+				return Response{
+					Status:     responseStatus,
+					StatusCode: responseStatusCode,
+					Headers:    responseHeader,
+				}, &JSONDecodeError{
+					Err:  err,
+					Data: finalBytes,
+				}
 			}
 
 			finalData = finalBytes
@@ -164,7 +221,7 @@ func getRequest(endPointSettings EndPointSettings, requestType ModelType) Respon
 		StatusCode: responseStatusCode,
 		Headers:    responseHeader,
 		Data:       finalData,
-	}
+	}, nil
 }
 
 func formatURL(endPointSettings EndPointSettings, requestType ModelType) (string, QueryParams) {
@@ -234,12 +291,7 @@ func parseLinkHeader(header string) map[string]string {
 }
 
 func newRequest(baseURL string, params QueryParams, token string) ([]byte, http.Header, string, int, *APIError) {
-	request, err := http.NewRequest("GET", baseURL, nil)
-
-	if err != nil {
-		fmt.Printf("Error creating request %v: %v\n", request, err)
-		os.Exit(1)
-	}
+	request, _ := http.NewRequest("GET", baseURL, nil)
 
 	request.Header.Set("Accept", "application/vnd.github+json")
 	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
@@ -259,19 +311,19 @@ func newRequest(baseURL string, params QueryParams, token string) ([]byte, http.
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
-		fmt.Printf("Error sending request: %v\n", err)
+		fmt.Printf("APIError sending request: %v\n", err)
 		os.Exit(1)
 	}
 
 	bodyBytes, err := io.ReadAll(response.Body)
 	if err != nil {
-		fmt.Printf("Error reading body: %v\n", err)
+		fmt.Printf("APIError reading body: %v\n", err)
 		os.Exit(1)
 	}
 	_ = response.Body.Close()
 
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		// Error
+		// APIError
 		var apiError APIError
 		_ = json.Unmarshal(bodyBytes, &apiError)
 		return bodyBytes, response.Header, response.Status, response.StatusCode, &apiError

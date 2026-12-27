@@ -6,7 +6,9 @@ import (
 )
 
 type Settings struct {
-	// All settings go here
+	User            string
+	RepositoryOwner string
+	Repository      string
 }
 
 func (s *Settings) Save() error {
