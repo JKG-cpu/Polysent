@@ -6,6 +6,22 @@ import (
 	"fmt"
 )
 
+type EndPointParameterType string
+
+var (
+	Repository      EndPointParameterType = "repository"
+	RepositoryOwner EndPointParameterType = "owner"
+	User            EndPointParameterType = "user"
+)
+
+type NoParameterError struct {
+	RequiredParameters []EndPointParameterType
+}
+
+func (n *NoParameterError) Error() string {
+	return fmt.Sprintf("Parameters missing. Amount %v\n", len(n.RequiredParameters))
+}
+
 type HTTPStatusError struct {
 	StatusCode int
 	APIError   *APIError

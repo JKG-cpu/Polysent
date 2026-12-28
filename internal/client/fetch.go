@@ -44,7 +44,7 @@ type QueryParams struct {
 }
 
 // GetResponse is used for any GET method that does return an array (i.e. multiple objects are returned)
-// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
+// POSSIBLE ERRORS: NoParameterError, HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
 func GetResponse[T any](endPointSettings EndPointSettings, requestType ModelType) ([]T, error) {
 	requestResponse, err := getRequest(endPointSettings, requestType)
 
@@ -64,7 +64,7 @@ func GetResponse[T any](endPointSettings EndPointSettings, requestType ModelType
 }
 
 // GetSingleResponse is used for any GET method that does NOT return an array (i.e. a single object is returned)
-// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
+// POSSIBLE ERRORS: NoParameterError, HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
 func GetSingleResponse[T any](endPointSettings EndPointSettings, requestType ModelType) (T, error) {
 	var zero T
 	requestResponse, err := getRequest(endPointSettings, requestType)
@@ -83,8 +83,26 @@ func GetSingleResponse[T any](endPointSettings EndPointSettings, requestType Mod
 
 // getRequest
 // is meant to be run with a goroutine, returns a struct with output depending on the requestType
-// POSSIBLE ERRORS: HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
+// POSSIBLE ERRORS: NoParameterError, HTTPStatusError URLParseError STRCONVError HTTPMultiStatusError JSONDecodeError
 func getRequest(endPointSettings EndPointSettings, requestType ModelType) (Response, error) {
+	if endPointSettings.repository == nil || endPointSettings.owner == nil || (requestType == USER && endPointSettings.user == nil) {
+		var exceptionModel NoParameterError
+
+		if endPointSettings.repository == nil {
+			exceptionModel.RequiredParameters = append(exceptionModel.RequiredParameters, Repository)
+		}
+
+		if endPointSettings.owner == nil {
+			exceptionModel.RequiredParameters = append(exceptionModel.RequiredParameters, RepositoryOwner)
+		}
+
+		if requestType == USER && endPointSettings.user == nil {
+			exceptionModel.RequiredParameters = append(exceptionModel.RequiredParameters, User)
+		}
+
+		return Response{}, &exceptionModel
+	}
+
 	currentURL, params := formatURL(endPointSettings, requestType)
 
 	bodyBytes, responseHeader, responseStatus, responseStatusCode, apiError := newRequest(currentURL, params, endPointSettings.token)

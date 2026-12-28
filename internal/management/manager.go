@@ -40,5 +40,5 @@ func init() {
 }
 
 func Run() {
-
+	// init ui
 }
