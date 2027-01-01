@@ -1,8 +1,7 @@
 package main
 
-import "github.com/JKG-cpu/Polysent/testing"
+import "github.com/JKG-cpu/Polysent/internal/management"
 
 func main() {
-	//management.Run()
-	testing.Run()
+	management.Run()
 }

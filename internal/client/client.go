@@ -1,7 +1,7 @@
 package client
 
 import (
-	"github.com/JKG-cpu/Polysent/internal/client/models"
+	models "github.com/JKG-cpu/Polysent/internal/client/models"
 )
 
 type ModelType int

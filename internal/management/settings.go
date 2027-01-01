@@ -1,25 +1,27 @@
 package management
 
-func UpdateSettings(targetRepository *string, targetRepositoryOwner *string, userAccount *string) error {
+import "github.com/JKG-cpu/Polysent/internal/models"
+
+func UpdateSettings(app *models.App, targetRepository *string, targetRepositoryOwner *string, userAccount *string) error {
 	if targetRepository != nil {
-		settings.Repository = targetRepository
+		app.Settings.Repository = targetRepository
 	}
 
 	if targetRepositoryOwner != nil {
-		settings.RepositoryOwner = targetRepositoryOwner
+		app.Settings.RepositoryOwner = targetRepositoryOwner
 	}
 
 	if userAccount != nil {
-		settings.User = userAccount
+		app.Settings.User = userAccount
 	}
 
-	return settings.Save()
+	return app.Settings.Save()
 }
 
-func UpdateToken(token string) error {
-	return tokenStore.Set(token)
+func UpdateToken(app *models.App, token string) error {
+	return app.TokenStore.Set(token)
 }
 
-func ClearToken() error {
-	return tokenStore.Clear()
+func ClearToken(app *models.App) error {
+	return app.TokenStore.Clear()
 }

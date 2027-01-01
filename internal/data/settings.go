@@ -25,6 +25,10 @@ func (s *Settings) Save() error {
 	return atomicWrite(path, data, 0644)
 }
 
+func (s *Settings) IsSet() bool {
+	return !(s.User == nil || s.RepositoryOwner == nil || s.Repository == nil || *s.User == "" || *s.RepositoryOwner == "" || *s.Repository == "")
+}
+
 func defaultSettings() *Settings {
 	return &Settings{}
 }
